@@ -1,0 +1,78 @@
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from podcast_brief.parse import EpisodeRef, ExaError, Transcript, parse_episode_page
+from podcast_brief.pipeline import Run, default_cutoff
+
+FIX = Path(__file__).parent / "fixtures"
+NOW = datetime(2026, 11, 5, 12, tzinfo=UTC)
+SHOW = {"name": "Lenny's Podcast", "exa_id": "hww2k2by27y"}
+EPISODE_URL = "https://exa.ai/library/podcast/hww2k2by27y/episode/08f0cv3wvjs"
+
+
+class FakeExa:
+    """Serves the saved show and episode pages; `broken` URLs fail like Exa's ENTITY_NOT_FOUND."""
+
+    def __init__(self, broken=()):
+        self.broken = set(broken)
+        self.fetched: list[str] = []
+        self.calls = self.rate_limited = self.retried = 0
+
+    def fetch(self, url, max_chars=0):
+        self.fetched.append(url)
+        if url in self.broken:
+            raise ExaError("ENTITY_NOT_FOUND")
+        return (FIX / ("episode.md" if "/episode/" in url else "show_page.md")).read_text()
+
+    def fetch_many(self, urls, max_chars=0):
+        return {u: self.fetch(u) for u in urls}, {}
+
+
+def run(root, exa, now=NOW):
+    r = Run(root=root, exa=exa, use_fallbacks=False, now=now)
+    return r, r.run([SHOW], datetime(2026, 11, 1, tzinfo=UTC))  # window holds only the 2026-11-01 episode
+
+
+def test_rerun_fetches_nothing_new(tmp_path):
+    _, first = run(tmp_path, FakeExa())
+    assert [e["path"] for e in first["new"]] == ["data/transcripts/2026-11-01/hww2k2by27y__08f0cv3wvjs.md"]
+    saved = (tmp_path / first["new"][0]["path"]).read_text()
+    assert saved.startswith("---\nshow: Lenny's Podcast\n")
+    assert "truncated: false" in saved and "source: exa" in saved
+
+    exa = FakeExa()
+    _, second = run(tmp_path, exa, NOW + timedelta(hours=1))
+    assert second["new"] == [] and second["failures"] == []
+    assert EPISODE_URL not in exa.fetched
+
+
+def test_failed_episode_is_retried_on_later_runs_until_max_attempts(tmp_path):
+    for attempt in (1, 2, 3):
+        _, m = run(tmp_path, FakeExa(broken={EPISODE_URL}), NOW + timedelta(days=attempt))
+        assert [(f["attempts"], f["will_retry"]) for f in m["failures"]] == [(attempt, attempt < 3)]
+    _, m = run(tmp_path, FakeExa(broken={EPISODE_URL}), NOW + timedelta(days=9))
+    assert m["failures"] == []  # gave up; still listed in state/seen.json under failures
+
+
+def test_retry_succeeds_after_episode_drops_out_of_window(tmp_path):
+    run(tmp_path, FakeExa(broken={EPISODE_URL}))
+    r = Run(root=tmp_path, exa=FakeExa(), use_fallbacks=False, now=NOW + timedelta(days=1))
+    m = r.run([SHOW], NOW)  # cutoff after the episode's date: only the retry can reach it
+    assert len(m["new"]) == 1 and r.state.failures == {}
+
+
+def test_default_cutoff_overlaps_last_run_but_not_past_first_window():
+    assert default_cutoff(None, None, NOW) == NOW - timedelta(hours=48)
+    last = NOW - timedelta(days=1)
+    assert default_cutoff(last, last - timedelta(hours=48), NOW) == last - timedelta(hours=48)
+    old_start = NOW - timedelta(days=30)
+    assert default_cutoff(last, old_start, NOW) == last - timedelta(days=7)
+
+
+def test_fallback_transcript_keeps_exa_description_as_one_section(tmp_path):
+    meta = parse_episode_page((FIX / "episode.md").read_text())
+    local = Transcript(body="## Transcript\n\n**Unknown speaker · 00:00.000–00:09.000**\n\nhello\n",
+                       end_seconds=9.0, duration_seconds=10.0, audio_url=None)
+    ref = EpisodeRef("hww2k2by27y", "08f0cv3wvjs", "Ep", EPISODE_URL, None)
+    path = Run(root=tmp_path, exa=FakeExa(), use_fallbacks=False, now=NOW).save(SHOW, ref, local, "vidscribe", meta)
+    assert "hello\n\n## Episode Description\n\n**Hector Serrano** runs" in path.read_text()

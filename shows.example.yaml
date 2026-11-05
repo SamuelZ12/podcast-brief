@@ -1,0 +1,19 @@
+# Shows to scan. Copy to shows.yaml and edit. Only `name` is required:
+# `podcast-brief resolve` fills exa_id/exa_title; hint helps it pick the right show.
+# rss/youtube are optional fallbacks; tags are free-form labels copied into each transcript.
+shows:
+- name: Lenny's Podcast
+  exa_id: hww2k2by27y
+  tags: [startups, product]
+- name: Hard Fork
+  exa_id: p92lv69h8sg
+  exa_title: Hard Fork
+  hint: Kevin Roose Casey Newton
+  youtube: https://www.youtube.com/@hardfork
+  tags: [ai, tech, news]
+- name: Dwarkesh Podcast
+  hint: Dwarkesh Patel   # no exa_id yet: run `podcast-brief resolve`
+  tags: [ai, science]
+- name: The Logan Bartlett Show
+  rss: https://rss2.flightcast.com/jlx9l0yn04wt3r710o051jtm.xml  # not on Exa: found via its RSS feed, transcribed locally
+  tags: [vc, startups]
