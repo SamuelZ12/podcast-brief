@@ -173,3 +173,19 @@ def test_rss_items():
     assert (a.guid, a.title, a.audio_url, a.duration_seconds) == ("g1", "Ep 1", "https://x/1.mp3", 3723)
     assert a.published.date() == date(2026, 11, 1)
     assert (b.guid, b.published, b.duration_seconds) == ("https://x/0.mp3", None, 3723)
+
+
+def test_atom_entries():
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+      <link rel="self" href="http://www.youtube.com/feeds/videos.xml?playlist_id=PL1"/>
+      <title>a show</title>
+      <entry><id>yt:video:abc</id><title> Ep 2 </title>
+        <link rel="alternate" href="https://www.youtube.com/watch?v=abc"/>
+        <published>2026-11-14T00:28:46+00:00</published><updated>2026-11-18T17:38:13+00:00</updated></entry>
+      <entry><title>Ep 1</title><link href="https://www.youtube.com/watch?v=def"/><published>soon</published></entry>
+    </feed>"""
+    a, b = parse_rss(xml)
+    assert (a.guid, a.title, a.audio_url, a.duration_seconds) == ("yt:video:abc", "Ep 2", "https://www.youtube.com/watch?v=abc", None)
+    assert a.published.date() == date(2026, 11, 14)
+    assert (b.guid, b.published) == ("https://www.youtube.com/watch?v=def", None)

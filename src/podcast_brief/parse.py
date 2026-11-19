@@ -252,11 +252,30 @@ class RssItem:
 
 
 _ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
+_ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def _atom_item(entry: ET.Element) -> RssItem:
+    """An Atom entry (YouTube channel and playlist feeds). The entry's page link stands in for the audio URL."""
+    links = entry.findall(f"{_ATOM}link")
+    link = next((ln for ln in links if ln.get("rel", "alternate") == "alternate"), None)
+    url = link.get("href") if link is not None else None
+    try:
+        published = datetime.fromisoformat((entry.findtext(f"{_ATOM}published") or entry.findtext(f"{_ATOM}updated") or "").strip())
+    except ValueError:
+        published = None
+    title = (entry.findtext(f"{_ATOM}title") or "").strip()
+    return RssItem(guid=(entry.findtext(f"{_ATOM}id") or url or title).strip(), title=title, published=published,
+                   audio_url=url, duration_seconds=None)
 
 
 def parse_rss(xml_text: str | bytes) -> list[RssItem]:
+    """Items of an RSS 2.0 feed, or entries of an Atom feed."""
+    root = ET.fromstring(xml_text)
+    if root.tag == f"{_ATOM}feed":
+        return [_atom_item(e) for e in root.iter(f"{_ATOM}entry")]
     items = []
-    for it in ET.fromstring(xml_text).iter("item"):
+    for it in root.iter("item"):
         enc = it.find("enclosure")
         pub = it.findtext("pubDate")
         try:
