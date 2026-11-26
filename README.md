@@ -23,7 +23,7 @@ uv run --env-file .env podcast-brief fetch --since 72h   # or 3d, 90m, 2026-11-0
 uv run --env-file .env podcast-brief fetch --show "Hard Fork" --show Acquired --no-fallback
 ```
 
-`EXA_API_KEY` is required. uv doesn't load `.env` on its own, so pass `--env-file .env` (or set `UV_ENV_FILE=.env`). Without the key, both commands exit with code 2 before any Exa call, because keyless calls hit Exa's free daily cap.
+`EXA_API_KEY` is required. uv doesn't load `.env` on its own, so pass `--env-file .env` (or set `UV_ENV_FILE=.env`). Without the key, both commands exit with code 2 before any Exa call, because keyless calls hit Exa's free daily cap. Set `EXA_MCP_URL` to send the same calls to another endpoint, such as a local proxy in front of Exa's MCP.
 
 `fetch` writes progress to stderr. Stdout gets a one-line summary and then the manifest path. Exit codes: 1 when the run was aborted by Exa's rate limit, the shows file is missing, or a `--show` is unknown; 2 when `EXA_API_KEY` is missing.
 

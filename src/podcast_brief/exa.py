@@ -1,4 +1,5 @@
-"""Exa hosted MCP over plain HTTP JSON-RPC, authenticated with EXA_API_KEY (required)."""
+"""Exa hosted MCP over plain HTTP JSON-RPC, authenticated with EXA_API_KEY (required).
+EXA_MCP_URL points the client at another endpoint that speaks the same protocol, such as a local proxy."""
 
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ class RateLimited(ExaError):
 @dataclass
 class Exa:
     api_key: str | None = field(default_factory=lambda: os.environ.get("EXA_API_KEY") or None)
+    url: str = field(default_factory=lambda: os.environ.get("EXA_MCP_URL") or MCP_URL)
     retries: int = 5
     timeout: float = 120
     max_wait: float = 120  # longest sleep; a longer Retry-After (the daily quota) aborts instead
@@ -49,7 +51,7 @@ class Exa:
         delay = 2.0
         for attempt in range(self.retries + 1):
             self.calls += 1
-            req = urllib.request.Request(MCP_URL, data=payload, headers=headers, method="POST")
+            req = urllib.request.Request(self.url, data=payload, headers=headers, method="POST")
             limited = False
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
