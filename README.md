@@ -1,6 +1,22 @@
 # podcast-brief
 
-Deterministic sourcing layer for a daily podcast brief: find new episodes of the shows in `shows.yaml`, fetch their full transcripts, save them to disk in a stable format, and record what has been processed. No LLM calls and no scheduling: run it from cron or an agent, then hand the manifest's transcript paths to whatever writes your brief.
+Your agent reads every new episode of the podcasts you follow and tells you what matters to you.
+
+It has two parts:
+
+- **`podcast-brief fetch`**, a CLI that finds new episodes of the shows in `shows.yaml`, saves their full transcripts to disk in one format, and records what it has processed. It makes no LLM calls and does no scheduling.
+- **A [skill](skills/podcast-brief/SKILL.md)** your coding agent follows to turn those transcripts into the brief: notes on each episode against your interests, then the strongest findings across all of them, each attributed to the speaker who said it.
+
+A brief looks like this (an invented episode):
+
+```markdown
+**Pricing is the cheapest growth lever you are ignoring** (The Example Show, "How we tripled revenue without new users", https://exa.ai/library/podcast/abc123def45/episode/xyz987uvw65)
+- Sam Guest: moving from per-seat to usage pricing raised revenue per account 2.8x in two quarters, with churn flat at 3%.
+- Sam Guest: they tested 4 price points on 600 new signups before touching existing customers.
+
+Also new: 6 other episodes, one line each.
+Problems: 1 transcript truncated; 1 episode had no transcript and will be retried.
+```
 
 ## Setup
 
@@ -13,6 +29,16 @@ cp shows.example.yaml shows.yaml           # gitignored; edit to taste
 uv run --env-file .env podcast-brief resolve   # find Exa ids for new shows
 uv run --env-file .env podcast-brief fetch
 ```
+
+## Write the brief
+
+Install the skill in your agent (Claude Code, Codex, Cursor, Pi and others):
+
+```bash
+npx skills add SamuelZ12/podcast-brief
+```
+
+Then, from your clone, ask the agent for a podcast brief. On the first run it asks what you care about and saves the answer to `interests.md` (gitignored). To get the brief daily, schedule that same request with cron or your agent's scheduler. Without the skill, hand the manifest's transcript paths to whatever writes your brief.
 
 ## Usage
 
@@ -29,7 +55,7 @@ uv run --env-file .env podcast-brief fetch --show "Hard Fork" --show Acquired --
 
 `fetch` options: `--root DIR` holds `shows.yaml`, `data/` and `state/` (default `.`). `--shows FILE` sets the show list. `--limit N` checks only the first N shows. `--no-fallback` uses Exa only. `resolve` takes `--shows FILE` (default `./shows.yaml`), so pair it with `fetch --root`/`--shows` when your list lives elsewhere.
 
-Transcripts are saved locally for your own reading. Use of Exa's content is subject to Exa's terms; this repo does not include or redistribute transcripts.
+Transcripts are saved locally for your own reading. Use of Exa's content is subject to Exa's terms; this repo does not include or redistribute transcripts, and its test fixtures are invented.
 
 ## Sources
 
@@ -57,17 +83,17 @@ Fallbacks run only when Exa has no transcript or a truncated one. A transcript c
 
 ```markdown
 ---
-show: Lenny's Podcast
-show_id: hww2k2by27y
-episode_id: 08f0cv3wvjs
-title: How a 19-year-old intern built ...
-url: https://exa.ai/library/podcast/hww2k2by27y/episode/08f0cv3wvjs
+show: The Example Show
+show_id: abc123def45
+episode_id: xyz987uvw65
+title: How we tripled revenue without new users ...
+url: https://exa.ai/library/podcast/abc123def45/episode/xyz987uvw65
 published: '2026-11-01T13:31:36+00:00'
 duration: '87:46.756'
 duration_seconds: 5266.756
 transcript_end_seconds: 5264.684
-hosts: [Lenny Rachitsky]
-guests: [Hector Serrano]
+hosts: [Alex Host]
+guests: [Sam Guest]
 tags: [startups, product]
 source: exa            # exa | youtube | vidscribe
 speaker_names: true    # false for youtube/vidscribe ("Unknown speaker")
@@ -75,13 +101,13 @@ fetched_at: '2026-11-05T03:51:36+00:00'
 truncated: false
 ---
 
-# How a 19-year-old intern built ...
+# How we tripled revenue without new users ...
 
 ## Transcript
 
-**Lenny Rachitsky · 00:00.331–00:03.754**
+**Alex Host · 00:00.331–00:03.754**
 
-You have been doing this ...
+Welcome back to the show ...
 
 ## Episode Description
 ...
