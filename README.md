@@ -53,9 +53,9 @@ uv run --env-file .env podcast-brief fetch --show "Hard Fork" --show Acquired --
 
 `fetch` writes progress to stderr. Stdout gets a one-line summary and then the manifest path. Exit codes: 1 when the run was aborted by Exa's rate limit, the shows file is missing, or a `--show` is unknown; 2 when `EXA_API_KEY` is missing.
 
-`fetch` options: `--root DIR` holds `shows.yaml`, `data/` and `state/` (default `.`). `--shows FILE` sets the show list. `--limit N` checks only the first N shows. `--no-fallback` uses Exa only. `resolve` takes `--shows FILE` (default `./shows.yaml`), so pair it with `fetch --root`/`--shows` when your list lives elsewhere.
+`fetch` options: `--root DIR` holds `shows.yaml`, `data/` and `state/` (default `.`). `--shows FILE` sets the show list. `--limit N` checks only the first N shows. `--no-fallback` uses Exa only. `--keep-days N` deletes transcripts saved more than N days ago (default 7; `0` keeps them all). `resolve` takes `--shows FILE` (default `./shows.yaml`), so pair it with `fetch --root`/`--shows` when your list lives elsewhere.
 
-Transcripts are saved locally for your own reading. Use of Exa's content is subject to Exa's terms; this repo does not include or redistribute transcripts, and its test fixtures are invented.
+Transcripts are a short-lived working copy for your own reading: each run deletes those saved more than 7 days ago, which is long enough to write the brief from them. Use of Exa's content is subject to Exa's terms; this repo does not include or redistribute transcripts, and its test fixtures are invented.
 
 ## Sources
 
@@ -125,7 +125,7 @@ Every source uses the same block format: `**Speaker · MM:SS.mmm–MM:SS.mmm**`,
 | `show_failures` | Shows whose episode list couldn't be read (unresolved, Exa error) |
 | `aborted` | Rate-limit reason, or `null` |
 | `exa` | Calls, 429s and retries |
-| also | `run_at`, `cutoff`, `shows_checked`, `episodes_found` |
+| also | `run_at`, `cutoff`, `shows_checked`, `episodes_found`, `pruned` (old transcripts deleted) |
 
 ## shows.yaml
 

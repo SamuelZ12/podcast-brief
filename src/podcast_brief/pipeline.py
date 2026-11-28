@@ -274,6 +274,20 @@ class Run:
             "exa": {"calls": self.exa.calls, "rate_limited": self.exa.rate_limited, "retries": self.exa.retried},
         }
 
+    def prune(self, keep_days: int) -> int:
+        """Delete transcripts (<showId>__<episodeId>.md) saved more than keep_days ago, by file time,
+        so a late retry isn't deleted for its old air date. Returns how many were deleted."""
+        limit = (self.now - timedelta(days=keep_days)).timestamp()
+        days = [d for d in (self.root / "data" / "transcripts").glob("*") if d.is_dir() and not d.is_symlink()]
+        old = [f for d in days for f in d.glob("*__*.md")
+               if f.is_file() and not f.is_symlink() and f.stat().st_mtime < limit]
+        for f in old:
+            f.unlink()
+        for folder in {f.parent for f in old}:
+            if not any(folder.iterdir()):
+                folder.rmdir()
+        return len(old)
+
     def write_manifest(self, manifest: dict) -> Path:
         path = self.root / "data" / "runs" / f"{self.now.strftime('%Y-%m-%dT%H%M%SZ')}.json"
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -16,3 +16,10 @@ def test_fetch_without_shows_file_points_to_example(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="shows.example.yaml"):
         main(["fetch", "--root", str(tmp_path)])
     assert not (tmp_path / "data").exists()
+
+
+@pytest.mark.parametrize("value", ["-1", "x", "99999"])
+def test_fetch_rejects_bad_keep_days(value, capsys):
+    with pytest.raises(SystemExit):
+        main(["fetch", "--keep-days", value])
+    assert "--keep-days" in capsys.readouterr().err

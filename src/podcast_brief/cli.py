@@ -27,6 +27,12 @@ def parse_since(value: str, now: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
+def keep_days(value: str) -> int:
+    if not value.isdigit() or int(value) > 3650:
+        raise argparse.ArgumentTypeError(f"bad --keep-days {value!r}: use a whole number of days from 0 to 3650")
+    return int(value)
+
+
 def select(shows: list[dict], wanted: list[str] | None) -> list[dict]:
     if not wanted:
         return shows
@@ -54,10 +60,16 @@ def cmd_fetch(args) -> int:
               else default_cutoff(run.state.last_run, run.state.window_start, run.now))
     print(f"cutoff {cutoff.isoformat(timespec='seconds')}, {len(shows)} shows", file=sys.stderr)
     manifest = run.run(shows, cutoff)
+    try:
+        manifest["pruned"] = run.prune(args.keep_days) if args.keep_days else 0
+    except OSError as e:  # the manifest must still be written: its episodes are already marked seen
+        manifest["pruned"] = 0
+        print(f"could not delete old transcripts: {e}", file=sys.stderr)
     path = run.write_manifest(manifest)
     print(f"found {manifest['episodes_found']} new, saved {len(manifest['new'])}, "
           f"truncated {len(manifest['truncated'])}, failed {len(manifest['failures'])}, "
           f"show failures {len(manifest['show_failures'])}"
+          + (f", deleted {manifest['pruned']} older than {args.keep_days} days" if manifest["pruned"] else "")
           + (f", ABORTED ({manifest['aborted']})" if manifest["aborted"] else ""))
     print(path)
     return 1 if manifest["aborted"] else 0
@@ -99,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--show", action="append", help="only this show (name or exa_id); repeatable")
     f.add_argument("--limit", type=int, help="only the first N shows")
     f.add_argument("--no-fallback", action="store_true", help="Exa only: skip YouTube and local transcription")
+    f.add_argument("--keep-days", type=keep_days, default=7,
+                   help="delete transcripts saved more than N days ago (default: 7; 0 keeps them all)")
     f.set_defaults(func=cmd_fetch)
 
     r = sub.add_parser("resolve", help="find Exa show ids for shows.yaml entries and write them back")

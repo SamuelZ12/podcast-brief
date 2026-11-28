@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -76,3 +77,19 @@ def test_fallback_transcript_keeps_exa_description_as_one_section(tmp_path):
     ref = EpisodeRef("x7md2q9kf4r", "v3nt8w6jc2m", "Ep", EPISODE_URL, None)
     path = Run(root=tmp_path, exa=FakeExa(), use_fallbacks=False, now=NOW).save(SHOW, ref, local, "vidscribe", meta)
     assert "hello\n\n## Episode Description\n\n**Sam Guest** runs the map table" in path.read_text()
+
+
+def test_prune_deletes_only_transcripts_saved_before_the_limit(tmp_path):
+    folder = tmp_path / "data" / "transcripts"
+    old, fresh, alone = folder / "2026-10-01" / "s__old.md", folder / "2026-10-01" / "s__fresh.md", folder / "2026-09-01" / "s__alone.md"
+    notes = folder / "2026-10-01" / "notes.md"  # not a transcript name: the reader's own file
+    for f, age_days in ((old, 8), (fresh, 6), (alone, 30), (notes, 30)):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x")
+        saved = (NOW - timedelta(days=age_days)).timestamp()
+        os.utime(f, (saved, saved))
+    r = Run(root=tmp_path, exa=FakeExa(), use_fallbacks=False, now=NOW)
+
+    assert r.prune(7) == 2
+    assert fresh.exists() and notes.exists() and not old.exists() and not alone.parent.exists()
+    assert r.prune(7) == 0
