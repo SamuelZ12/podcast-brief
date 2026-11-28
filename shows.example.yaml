@@ -15,5 +15,5 @@ shows:
   hint: Dwarkesh Patel   # no exa_id yet: run `podcast-brief resolve`
   tags: [ai, science]
 - name: The Logan Bartlett Show
-  rss: https://rss2.flightcast.com/jlx9l0yn04wt3r710o051jtm.xml  # not on Exa: found via its RSS feed, transcribed locally
+  rss: https://rss2.flightcast.com/jlx9l0yn04wt3r710o051jtm.xml  # optional: used when Exa lacks the show or a transcript
   tags: [vc, startups]

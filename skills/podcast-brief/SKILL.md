@@ -5,7 +5,7 @@ description: Write a daily podcast brief from new episode transcripts, matched t
 
 # Podcast brief
 
-Run every step from the root of a clone of [podcast-brief](https://github.com/SamuelZ12/podcast-brief), set up per its README (`.env` with the Exa key, `shows.yaml`). The README also documents the manifest and transcript fields.
+Run every step from the root of a clone of [podcast-brief](https://github.com/SamuelZ12/podcast-brief), set up per its README (`.env` with the Exa key, `shows.yaml`). `docs/reference.md` documents the manifest and transcript fields.
 
 1. **Fetch.** Run `uv run --env-file .env podcast-brief fetch`. The last stdout line is the manifest path. Read the manifest. On a non-zero exit, the brief is the error message; stop there.
 2. **Nothing new.** If `new` is empty, the brief is one line saying so, plus the problems from step 6. Stop there.
