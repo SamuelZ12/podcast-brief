@@ -6,8 +6,8 @@ from podcast_brief.pipeline import Run, default_cutoff
 
 FIX = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 11, 5, 12, tzinfo=UTC)
-SHOW = {"name": "Lenny's Podcast", "exa_id": "hww2k2by27y"}
-EPISODE_URL = "https://exa.ai/library/podcast/hww2k2by27y/episode/08f0cv3wvjs"
+SHOW = {"name": "The Example Show", "exa_id": "x7md2q9kf4r"}
+EPISODE_URL = "https://exa.ai/library/podcast/x7md2q9kf4r/episode/v3nt8w6jc2m"
 
 
 class FakeExa:
@@ -35,9 +35,9 @@ def run(root, exa, now=NOW):
 
 def test_rerun_fetches_nothing_new(tmp_path):
     _, first = run(tmp_path, FakeExa())
-    assert [e["path"] for e in first["new"]] == ["data/transcripts/2026-11-01/hww2k2by27y__08f0cv3wvjs.md"]
+    assert [e["path"] for e in first["new"]] == ["data/transcripts/2026-11-01/x7md2q9kf4r__v3nt8w6jc2m.md"]
     saved = (tmp_path / first["new"][0]["path"]).read_text()
-    assert saved.startswith("---\nshow: Lenny's Podcast\n")
+    assert saved.startswith("---\nshow: The Example Show\n")
     assert "truncated: false" in saved and "source: exa" in saved
 
     exa = FakeExa()
@@ -73,6 +73,6 @@ def test_fallback_transcript_keeps_exa_description_as_one_section(tmp_path):
     meta = parse_episode_page((FIX / "episode.md").read_text())
     local = Transcript(body="## Transcript\n\n**Unknown speaker · 00:00.000–00:09.000**\n\nhello\n",
                        end_seconds=9.0, duration_seconds=10.0, audio_url=None)
-    ref = EpisodeRef("hww2k2by27y", "08f0cv3wvjs", "Ep", EPISODE_URL, None)
+    ref = EpisodeRef("x7md2q9kf4r", "v3nt8w6jc2m", "Ep", EPISODE_URL, None)
     path = Run(root=tmp_path, exa=FakeExa(), use_fallbacks=False, now=NOW).save(SHOW, ref, local, "vidscribe", meta)
-    assert "hello\n\n## Episode Description\n\n**Hector Serrano** runs" in path.read_text()
+    assert "hello\n\n## Episode Description\n\n**Sam Guest** runs the map table" in path.read_text()

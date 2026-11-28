@@ -29,7 +29,7 @@ def fixture(name: str) -> str:
 
 def test_sse_reply_yields_tool_text():
     text = tool_text(parse_sse(fixture("show_page.sse")))
-    assert text.startswith("# Lenny's Podcast")
+    assert text.startswith("# The Example Show")
     assert "## Recent episodes" in text
 
 
@@ -62,25 +62,25 @@ def test_sse_without_reply_raises():
 
 def test_show_page_lists_episodes_newest_first():
     page = parse_show_page(fixture("show_page.md"))
-    assert page.title == "Lenny's Podcast: Product | Growth | Career"
-    assert page.rss_url == "https://api.substack.com/feed/podcast/10845.rss"
+    assert page.title == "The Example Show: Maps | Tools | Trails"
+    assert page.rss_url == "https://example.com/podcasts/the-example-show/feed.rss"
     assert len(page.episodes) == 30
     first = page.episodes[0]
-    assert (first.show_id, first.episode_id, first.published) == ("hww2k2by27y", "08f0cv3wvjs", date(2026, 11, 1))
-    assert first.title.startswith("How a 19-year-old intern")
-    assert first.url == "https://exa.ai/library/podcast/hww2k2by27y/episode/08f0cv3wvjs"
-    assert first.key == "hww2k2by27y__08f0cv3wvjs"
+    assert (first.show_id, first.episode_id, first.published) == ("x7md2q9kf4r", "v3nt8w6jc2m", date(2026, 11, 1))
+    assert first.title.startswith("How a foldout map found its way into every toolkit")
+    assert first.url == "https://exa.ai/library/podcast/x7md2q9kf4r/episode/v3nt8w6jc2m"
+    assert first.key == "x7md2q9kf4r__v3nt8w6jc2m"
 
 
 def test_batch_fetch_reply_splits_by_url_and_collects_errors():
-    lenny = fixture("show_page.md")
-    other = "# Hard Fork\nURL: https://exa.ai/library/podcast/p92lv69h8sg\n\n# Hard Fork\n\n## Recent episodes\n\n" \
-            "- **2026-10-30** — [Ep](https://exa.ai/library/podcast/p92lv69h8sg/episode/t4vmmfh3vvs)\n"
-    text = f"{lenny}\n\n{other}\nError fetching https://exa.ai/library/podcast/zzz: ENTITY_NOT_FOUND"
+    example = fixture("show_page.md")
+    other = "# A Second Example Show\nURL: https://exa.ai/library/podcast/n5bj8f2yq7c\n\n# A Second Example Show\n\n## Recent episodes\n\n" \
+            "- **2026-10-30** — [Ep](https://exa.ai/library/podcast/n5bj8f2yq7c/episode/q9h5z7mc2v4)\n"
+    text = f"{example}\n\n{other}\nError fetching https://exa.ai/library/podcast/zzz: ENTITY_NOT_FOUND"
     pages, errors = split_fetch_results(text)
-    assert list(pages) == ["https://exa.ai/library/podcast/hww2k2by27y", "https://exa.ai/library/podcast/p92lv69h8sg"]
-    assert len(parse_show_page(pages["https://exa.ai/library/podcast/hww2k2by27y"]).episodes) == 30
-    assert [e.title for e in parse_show_page(pages["https://exa.ai/library/podcast/p92lv69h8sg"]).episodes] == ["Ep"]
+    assert list(pages) == ["https://exa.ai/library/podcast/x7md2q9kf4r", "https://exa.ai/library/podcast/n5bj8f2yq7c"]
+    assert len(parse_show_page(pages["https://exa.ai/library/podcast/x7md2q9kf4r"]).episodes) == 30
+    assert [e.title for e in parse_show_page(pages["https://exa.ai/library/podcast/n5bj8f2yq7c"]).episodes] == ["Ep"]
     assert errors == {"https://exa.ai/library/podcast/zzz": "ENTITY_NOT_FOUND"}
 
 
@@ -95,28 +95,28 @@ def test_show_page_title_with_brackets_and_pipes_kept_whole():
 
 def test_episode_page_metadata_and_full_coverage():
     t = parse_episode_page(fixture("episode.md"))
-    assert t.title.startswith("How a 19-year-old intern")
-    assert t.podcast == "Lenny's Podcast: Product | Growth | Career"
+    assert t.title.startswith("How a foldout map found its way into every toolkit")
+    assert t.podcast == "The Example Show: Maps | Tools | Trails"
     assert t.published == "2026-11-01T13:31:36+00:00"
     assert t.duration == "87:46.756"
-    assert t.hosts == ["Lenny Rachitsky"]
-    assert t.guests == ["Hector Serrano"]
+    assert t.hosts == ["Alex Host"]
+    assert t.guests == ["Sam Guest"]
     assert t.end_seconds == pytest.approx(87 * 60 + 44.684)
     assert not t.truncated
 
 
 def test_episode_audio_link_extracted_and_removed_from_body():
     t = parse_episode_page(fixture("episode.md"))
-    assert t.audio_url.endswith("d0dc1ed1a4c542dd0d1b2678411ac202.mp3")
+    assert t.audio_url == "https://example.com/audio/the-foldout-map.mp3"
     assert "Listen to the audio" not in t.body
-    assert t.body.startswith("## Transcript\n\n**Lenny Rachitsky · 00:00.331–00:03.754**")
+    assert t.body.startswith("## Transcript\n\n**Alex Host · 00:00.331–00:03.754**")
     assert "## Episode Description" in t.body
     assert "## Sources" not in t.body
 
 
 def test_episode_ending_early_is_truncated():
     text = fixture("episode.md")
-    cut = text.index("**Lenny Rachitsky · 87:19.278")
+    cut = text.index("**Alex Host · 87:19.278")
     t = parse_episode_page(text[:cut])
     assert t.end_seconds == pytest.approx(26.855)
     assert t.truncated
